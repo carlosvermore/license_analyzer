@@ -1,0 +1,42 @@
+import pandas as pd
+
+
+input_file = input("Ingrese el nombre del archivo CSV (con extensión): ")
+df = pd.read_csv(input_file)
+
+
+# Agrupamos y sumamos ambas métricas: Horas y Licencias
+df_agrupado = df.groupby(['APLICACION', 'PRODUCTO'])[['Horas Uso', 'Max Licencias']].sum().reset_index()
+
+# Ordenamos por APLICACION y usamos HORAS USO para el ranking (Descendente)
+df_agrupado = df_agrupado.sort_values(['APLICACION', 'Horas Uso'], ascending=[True, False])
+
+resultados = []
+
+for app, grupo in df_agrupado.groupby('APLICACION'):
+    # El de arriba es el que tiene más HORAS
+    max_row = grupo.iloc[0]
+    
+    # Lógica para el de menor uso en HORAS
+    if len(grupo) > 1:
+        min_row = grupo.iloc[-1]
+        min_prod, min_horas, min_lic = min_row['PRODUCTO'], min_row['Horas Uso'], min_row['Max Licencias']
+    else:
+        min_prod, min_horas, min_lic = 'N/A', 0, 0
+    
+    resultados.append({
+        'APLICACION': app,
+        'Producto_Max_Horas': max_row['PRODUCTO'],
+        'Licencias_en_Max': max_row['Max Licencias'],
+        'Valor_Max_Horas': max_row['Horas Uso'],
+        'Producto_Min_Horas': min_prod,
+        'Licencias_en_Min': min_lic,
+        'Valor_Min_Horas': min_horas,
+    })
+
+
+df_resumen = pd.DataFrame(resultados)
+
+
+df_resumen.to_csv('Resumen_Completo.csv', index=False)
+print("Archivo 'Resumen_Completo.csv' generado con éxito.")
